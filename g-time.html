@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G Time - Party Shot Timer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: white;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 32px rgba(31,38,135,0.37);
+      border: 1px solid rgba(255,255,255,0.18);
+      position: relative;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 3rem;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .input-group { margin-bottom: 20px; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      background: rgba(255,255,255,0.9);
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    button {
+      background: linear-gradient(45deg, #FF6B6B, #FF8E53);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin: 5px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+
+    .primary-btn { background: linear-gradient(45deg, #4ECDC4, #44A08D); width: 100%; margin: 20px 0; padding: 20px; font-size: 1.3rem; }
+    .add-btn { background: linear-gradient(45deg, #A8E6CF, #7FCDCD); }
+    .reset-btn { background: linear-gradient(45deg, #FFB6C1, #FFA07A); }
+    .sync-btn { background: linear-gradient(45deg, #DDA0DD, #DA70D6); }
+    .remove-btn { background: linear-gradient(45deg, #FF6B6B, #FF4757); padding: 5px 10px; font-size: 0.9rem; }
+    .god-out-btn { background: linear-gradient(45deg, #FF1493, #C71585); padding: 5px 10px; font-size: 0.9rem; width: auto; }
+    .stop-god-out-btn { background: linear-gradient(45deg, #32CD32, #228B22); padding: 5px 10px; font-size: 0.9rem; width: auto; }
+    .share-btn { background: linear-gradient(45deg, #1E90FF, #00BFFF); width: 100%; margin: 10px 0; padding: 15px; font-size: 1.1rem; }
+
+    .player-list { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 20px; margin: 20px 0; }
+
+    .player-item-setup {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px; margin: 5px 0;
+      background: rgba(255,255,255,0.1); border-radius: 8px;
+      flex-wrap: wrap; gap: 10px;
+    }
+
+    .time-selector {
+      background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 6px;
+      font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.3); color: white; cursor: pointer;
+    }
+    .time-selector:hover { background: rgba(255,255,255,0.3); }
+
+    .timer-display { font-size: 1.2rem; font-weight: bold; color: #FFD700; }
+
+    .game-timer {
+      text-align: center; font-size: 2rem; margin: 30px 0; padding: 20px;
+      background: rgba(0,0,0,0.2); border-radius: 15px;
+    }
+
+    .announcement {
+      background: linear-gradient(45deg, #FF6B6B, #FF8E53);
+      padding: 30px; border-radius: 15px; text-align: center; margin: 20px 0;
+      font-size: 1.5rem; animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .button-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+
+    .player-stats-row {
+      display: flex; justify-content: space-between; padding: 8px; margin: 3px 0;
+      background: rgba(255,255,255,0.08); border-radius: 6px; font-size: 0.9rem; align-items: center;
+    }
+
+    .player-stats-col { flex: 1; text-align: center; padding: 0 5px; }
+    .player-stats-col:first-child { text-align: left; flex: 1.5; }
+
+    .score-sheet { background: rgba(0,0,0,0.3); border-radius: 15px; padding: 20px; margin: 20px 0; }
+
+    .score-row {
+      display: flex; justify-content: space-between; padding: 12px; margin: 5px 0;
+      background: rgba(255,255,255,0.1); border-radius: 8px; border-left: 4px solid #FFD700;
+    }
+
+    .score-label { font-weight: bold; color: #A8E6CF; }
+    .score-value { color: #FFD700; font-weight: bold; }
+
+    .copied-notification {
+      background: #32CD32; padding: 15px; border-radius: 10px; text-align: center;
+      margin: 10px 0; font-weight: bold; animation: fadeInOut 3s;
+    }
+
+    @keyframes fadeInOut {
+      0%, 100% { opacity: 0; }
+      10%, 90% { opacity: 1; }
+    }
+
+    /* ===== TOP BUTTONS ===== */
+    .top-buttons {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .top-pill-btn {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: 1.5px solid rgba(255,255,255,0.5);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(5px);
+      margin: 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      white-space: nowrap;
+    }
+
+    .top-pill-btn:hover {
+      background: rgba(255,255,255,0.35);
+      border-color: rgba(255,255,255,0.8);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .qr-pill-btn {
+      background: rgba(255,215,0,0.25);
+      border-color: rgba(255,215,0,0.7);
+    }
+
+    .qr-pill-btn:hover {
+      background: rgba(255,215,0,0.4);
+      border-color: #FFD700;
+    }
+
+    /* ===== SYNC STATUS ===== */
+    .sync-status {
+      text-align: center;
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    .sync-status.syncing { background: rgba(255,215,0,0.2); color: #FFD700; }
+    .sync-status.live { background: rgba(50,205,50,0.2); color: #90EE90; }
+    .sync-status.error { background: rgba(255,100,100,0.2); color: #FFB0B0; }
+
+    /* ===== QR OVERLAY ===== */
+    .qr-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .qr-overlay.active { display: flex; }
+
+    .qr-card {
+      background: linear-gradient(135deg, #1a1a2e, #0f3460);
+      border: 2px solid rgba(255,215,0,0.5);
+      border-radius: 24px;
+      padding: 36px 32px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      position: relative;
+    }
+
+    .qr-title {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #FFD700;
+      margin-bottom: 6px;
+    }
+
+    .qr-subtitle {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 24px;
+    }
+
+    #qrCodeContainer {
+      background: white;
+      border-radius: 16px;
+      padding: 16px;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+
+    .qr-instruction {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.75);
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .qr-close-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 12px 32px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 0;
+      box-shadow: none;
+      width: 100%;
+    }
+
+    .qr-close-btn:hover {
+      background: rgba(255,255,255,0.25);
+      transform: none;
+      box-shadow: none;
+    }
+
+    .qr-session-id {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.3);
+      margin-top: 14px;
+      font-family: monospace;
+    }
+
+    /* ===== TOUR OVERLAY ===== */
+    .tour-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .tour-overlay.active { display: flex; }
+
+    .tour-card {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      border: 1px solid rgba(255,215,0,0.4);
+      border-radius: 24px;
+      padding: 36px 32px 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      position: relative;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tour-step-indicator { display: flex; gap: 6px; justify-content: center; margin-bottom: 24px; }
+
+    .tour-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(255,255,255,0.2); transition: all 0.3s ease;
+    }
+
+    .tour-dot.active { background: #FFD700; width: 24px; border-radius: 4px; }
+
+    .tour-icon { font-size: 3rem; text-align: center; margin-bottom: 14px; }
+    .tour-title { font-size: 1.4rem; font-weight: bold; text-align: center; color: #FFD700; margin-bottom: 12px; }
+    .tour-description { font-size: 1rem; line-height: 1.65; color: rgba(255,255,255,0.85); text-align: center; margin-bottom: 28px; }
+    .tour-description strong { color: #A8E6CF; }
+
+    .tour-nav { display: flex; gap: 10px; align-items: center; }
+
+    .tour-prev-btn {
+      background: rgba(255,255,255,0.1); color: white;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 12px 20px; border-radius: 10px; font-size: 0.95rem;
+      font-weight: bold; cursor: pointer; transition: all 0.2s ease; margin: 0; box-shadow: none;
+    }
+
+    .tour-prev-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); box-shadow: none; }
+
+    .tour-next-btn {
+      flex: 1; background: linear-gradient(45deg, #FFD700, #FFA500); color: #1a1a2e;
+      border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem;
+      font-weight: bold; cursor: pointer; transition: all 0.2s ease; margin: 0;
+      box-shadow: 0 4px 15px rgba(255,165,0,0.4);
+    }
+
+    .tour-next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,165,0,0.5); }
+
+    .tour-close-btn {
+      position: absolute; top: 14px; right: 16px;
+      background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.5);
+      font-size: 1.2rem; cursor: pointer; width: 32px; height: 32px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      padding: 0; margin: 0; transition: all 0.2s ease; box-shadow: none;
+    }
+
+    .tour-close-btn:hover { background: rgba(255,255,255,0.2); color: white; transform: none; box-shadow: none; }
+    .tour-step-count { font-size: 0.8rem; color: rgba(255,255,255,0.4); text-align: center; margin-top: 16px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Top Buttons -->
+  <div class="top-buttons">
+    <button class="top-pill-btn qr-pill-btn" onclick="showQR()">📱 QR View</button>
+    <button class="top-pill-btn" onclick="startTour()">✨ Show Me How</button>
+  </div>
+
+  <h1>🍻 G TIME 🍻</h1>
+
+  <!-- Setup Screen -->
+  <div id="setupScreen" class="screen active">
+    <h2 style="text-align:center;margin-bottom:20px;">Add Players</h2>
+    <div class="input-group">
+      <input type="text" id="playerNameInput" placeholder="Enter player name..." maxlength="20">
+      <button onclick="addPlayer()" class="add-btn">Add Player</button>
+    </div>
+    <div class="player-list">
+      <h3>Players:</h3>
+      <div style="display:flex;justify-content:space-between;padding:8px;font-weight:bold;border-bottom:1px solid rgba(255,255,255,0.3);margin-bottom:10px;font-size:0.9rem;">
+        <span style="flex:1;">Name</span>
+        <span style="flex:1;text-align:center;">G Time</span>
+        <span style="flex:1;text-align:right;">Action</span>
+      </div>
+      <div id="playersList"></div>
+    </div>
+    <button onclick="startGame()" class="primary-btn" id="startBtn" disabled>Start G Time! 🎉</button>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="gameScreen" class="screen">
+    <div id="syncStatus" class="sync-status syncing">⏳ Connecting to live sync...</div>
+    <div class="game-timer">
+      <div>Next G Time in:</div>
+      <div id="timerDisplay">60:00</div>
+    </div>
+    <div class="player-list">
+      <h3>Players &amp; Timers:</h3>
+      <div style="display:flex;justify-content:space-between;padding:10px;font-weight:bold;border-bottom:1px solid rgba(255,255,255,0.3);margin-bottom:10px;font-size:0.85rem;">
+        <span style="flex:1.2;">Player</span>
+        <span style="flex:0.9;">Joined</span>
+        <span style="flex:0.9;">Time Left</span>
+        <span style="flex:0.5;">Shots</span>
+        <span style="flex:1.2;text-align:right;">Actions</span>
+      </div>
+      <div id="gamePlayersList"></div>
+    </div>
+    <div class="button-row">
+      <button onclick="showAddPlayer()" class="add-btn">Add Player</button>
+      <button onclick="announceNext3()" class="primary-btn">Next 3 Players</button>
+      <button onclick="syncAllPlayers()" class="sync-btn">Sync G Time</button>
+      <button onclick="resetGame()" class="reset-btn">Reset Game</button>
+    </div>
+  </div>
+
+  <!-- Add Player During Game Screen -->
+  <div id="addPlayerScreen" class="screen">
+    <h2 style="text-align:center;margin-bottom:20px;">Add New Player</h2>
+    <div class="input-group">
+      <input type="text" id="newPlayerNameInput" placeholder="Enter player name..." maxlength="20">
+      <button onclick="addPlayerToGame()" class="add-btn">Add to Game</button>
+      <button onclick="backToGame()" class="reset-btn">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Announcement Screen -->
+  <div id="announcementScreen" class="screen">
+    <div class="announcement">
+      <div id="announcementText">🍻 G TIME! 🍻</div>
+      <div id="playersToShoot" style="margin-top:20px;font-size:2rem;"></div>
+    </div>
+    <button onclick="continueGame()" class="primary-btn">Continue</button>
+  </div>
+
+  <!-- Score Sheet Screen -->
+  <div id="scoreSheetScreen" class="screen">
+    <h2 style="text-align:center;margin-bottom:20px;">📊 SCORE SHEET 📊</h2>
+    <div class="score-sheet">
+      <div id="scoreSheetContent"></div>
+    </div>
+    <div class="button-row">
+      <button onclick="shareScoreSheet()" class="share-btn">📸 Share Score Sheet</button>
+      <button onclick="backToGame()" class="primary-btn">Back to Game</button>
+    </div>
+    <div id="copiedNotification"></div>
+  </div>
+
+</div>
+
+<!-- QR Overlay -->
+<div class="qr-overlay" id="qrOverlay">
+  <div class="qr-card">
+    <div class="qr-title">📱 Live Viewer</div>
+    <div class="qr-subtitle">Scan to watch the game in real time</div>
+    <div id="qrCodeContainer">
+      <canvas id="qrCanvas"></canvas>
+    </div>
+    <div class="qr-instruction">
+      Anyone who scans this can see all players and timers <strong>live</strong> — but cannot make any changes.
+    </div>
+    <button class="qr-close-btn" onclick="closeQR()">Close</button>
+    <div class="qr-session-id" id="qrSessionLabel"></div>
+  </div>
+</div>
+
+<!-- Tour Overlay -->
+<div class="tour-overlay" id="tourOverlay">
+  <div class="tour-card">
+    <button class="tour-close-btn" onclick="closeTour()">✕</button>
+    <div class="tour-step-indicator" id="tourDots"></div>
+    <div class="tour-icon" id="tourIcon"></div>
+    <div class="tour-title" id="tourTitle"></div>
+    <div class="tour-description" id="tourDescription"></div>
+    <div class="tour-nav">
+      <button class="tour-prev-btn" id="tourPrevBtn" onclick="tourPrev()">← Back</button>
+      <button class="tour-next-btn" id="tourNextBtn" onclick="tourNext()"></button>
+    </div>
+    <div class="tour-step-count" id="tourStepCount"></div>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCCmaYsKAFn_tQF4laQkm0F-3dBkPJxmzc",
+    authDomain: "g-time-957c2.firebaseapp.com",
+    databaseURL: "https://g-time-957c2-default-rtdb.firebaseio.com",
+    projectId: "g-time-957c2",
+    storageBucket: "g-time-957c2.firebasestorage.app",
+    messagingSenderId: "867316319567",
+    appId: "1:867316319567:web:05e7e157367cdcf1eeb13a"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // Generate or retrieve a session ID so the same host keeps the same QR
+  let sessionId = sessionStorage.getItem('gtimeSessionId');
+  if (!sessionId) {
+    sessionId = 'game_' + Math.random().toString(36).substr(2, 8);
+    sessionStorage.setItem('gtimeSessionId', sessionId);
+  }
+  window.gtimeSessionId = sessionId;
+
+  // Expose Firebase write function to global scope
+  window.pushGameState = function(state) {
+    const gameRef = ref(db, 'sessions/' + sessionId);
+    set(gameRef, { ...state, lastUpdated: Date.now() })
+      .then(() => {
+        const el = document.getElementById('syncStatus');
+        if (el) { el.textContent = '🟢 Live — viewers can see this'; el.className = 'sync-status live'; }
+      })
+      .catch(err => {
+        const el = document.getElementById('syncStatus');
+        if (el) { el.textContent = '🔴 Sync error — check internet'; el.className = 'sync-status error'; }
+        console.error('Firebase write error:', err);
+      });
+  };
+
+  document.getElementById('qrSessionLabel').textContent = 'Session: ' + sessionId;
+</script>
+
+<!-- QR Code generator (pure JS, no external lib needed) -->
+<script>
+// ─── Tiny QR encoder (uses qrcodejs via CDN) ───────────────────────────────
+// We load qrcode.js dynamically
+(function loadQRLib() {
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload = () => { window.qrLibReady = true; };
+  document.head.appendChild(s);
+})();
+</script>
+
+<script>
+  // =====================================================================
+  // GAME STATE
+  // =====================================================================
+  let players = [];
+  let gameStarted = false;
+  let gameInterval;
+  let nextGTimeTimestamp = 0;
+  let currentGodOutPlayerIndex = -1;
+  let currentScoreSheetPlayerIndex = -1;
+  let audioContext;
+  let qrCodeInstance = null;
+  let syncInterval = null;
+
+  // =====================================================================
+  // FIREBASE SYNC
+  // =====================================================================
+  function buildSyncPayload() {
+    return {
+      gameStarted,
+      nextGTimeTimestamp,
+      players: players.map(p => ({
+        name: p.name,
+        joinTimeFormatted: p.joinTimeFormatted,
+        nextShotTime: p.nextShotTime,
+        shotCount: p.shotCount,
+        isGodOut: p.isGodOut,
+        godOutStartTime: p.godOutStartTime,
+        godOutDuration: p.godOutDuration,
+        gTimeDuration: p.gTimeDuration
+      }))
+    };
+  }
+
+  function syncToFirebase() {
+    if (typeof window.pushGameState === 'function' && gameStarted) {
+      window.pushGameState(buildSyncPayload());
+    }
+  }
+
+  function startSyncInterval() {
+    if (syncInterval) clearInterval(syncInterval);
+    syncInterval = setInterval(syncToFirebase, 5000); // push every 5s
+  }
+
+  // =====================================================================
+  // QR CODE
+  // =====================================================================
+  function showQR() {
+    if (!gameStarted) {
+      alert('Start the game first, then show the QR code to viewers!');
+      return;
+    }
+
+    const sessionId = window.gtimeSessionId;
+    // Build the viewer URL — same folder, viewer.html
+    const base = window.location.href.replace(/\/[^/]*$/, '');
+    const viewerURL = base + '/g-time-viewer.html?session=' + sessionId;
+
+    document.getElementById('qrOverlay').classList.add('active');
+
+    // Small delay to ensure DOM is visible before drawing
+    setTimeout(() => {
+      const container = document.getElementById('qrCodeContainer');
+      container.innerHTML = ''; // clear old
+
+      if (window.qrLibReady && typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(container, {
+            text: viewerURL,
+            width: 220,
+            height: 220,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch(e) {
+          container.innerHTML = '<p style="color:#333;font-size:0.8rem;padding:10px;">QR generation failed.<br>Share this link instead:</p>';
+        }
+      } else {
+        // Fallback: show the link as text
+        container.innerHTML = `<div style="color:#333;font-size:0.7rem;word-break:break-all;padding:10px;max-width:220px;">${viewerURL}</div>`;
+      }
+    }, 100);
+
+    // Push latest state immediately
+    syncToFirebase();
+  }
+
+  function closeQR() {
+    document.getElementById('qrOverlay').classList.remove('active');
+  }
+
+  document.getElementById('qrOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeQR();
+  });
+
+  // =====================================================================
+  // AUDIO
+  // =====================================================================
+  function initAudio() {
+    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  function playAlarmSound() {
+    initAudio();
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    osc.frequency.setValueAtTime(800, audioContext.currentTime);
+    osc.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+    osc.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+    gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+    osc.start(audioContext.currentTime);
+    osc.stop(audioContext.currentTime + 0.5);
+  }
+
+  function speakText(text) {
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.8; u.pitch = 1.2; u.volume = 0.8;
+      speechSynthesis.speak(u);
+    }
+  }
+
+  // =====================================================================
+  // SETUP
+  // =====================================================================
+  function addPlayer() {
+    const inp = document.getElementById('playerNameInput');
+    const name = inp.value.trim();
+    if (name && !players.find(p => p.name === name)) {
+      players.push({
+        name, joinTime: Date.now(),
+        joinTimeFormatted: new Date().toLocaleTimeString(),
+        nextShotTime: 0, shotCount: 1,
+        isGodOut: false, godOutStartTime: 0, godOutDuration: 0,
+        gTimeDuration: 60 * 60 * 1000
+      });
+      inp.value = '';
+      updatePlayersList();
+      updateStartButton();
+    }
+  }
+
+  function removePlayer(i) {
+    players.splice(i, 1);
+    updatePlayersList();
+    updateStartButton();
+  }
+
+  function changeGTime(i, val) {
+    players[i].gTimeDuration = parseInt(val);
+    updatePlayersList();
+  }
+
+  function updatePlayersList() {
+    document.getElementById('playersList').innerHTML = players.map((p, i) => `
+      <div class="player-item-setup">
+        <span style="flex:1;">${p.name}</span>
+        <div style="flex:1;display:flex;gap:5px;justify-content:center;">
+          <select class="time-selector" onchange="changeGTime(${i}, this.value)">
+            <option value="900000" ${p.gTimeDuration===900000?'selected':''}>15 min</option>
+            <option value="1800000" ${p.gTimeDuration===1800000?'selected':''}>30 min</option>
+            <option value="2700000" ${p.gTimeDuration===2700000?'selected':''}>45 min</option>
+            <option value="3600000" ${p.gTimeDuration===3600000?'selected':''}>1 hour</option>
+            <option value="4500000" ${p.gTimeDuration===4500000?'selected':''}>1h 15m</option>
+            <option value="5400000" ${p.gTimeDuration===5400000?'selected':''}>1h 30m</option>
+            <option value="6300000" ${p.gTimeDuration===6300000?'selected':''}>1h 45m</option>
+            <option value="7200000" ${p.gTimeDuration===7200000?'selected':''}>2 hours</option>
+          </select>
+        </div>
+        <button onclick="removePlayer(${i})" class="remove-btn" style="flex:1;text-align:right;">Remove</button>
+      </div>`).join('');
+  }
+
+  function updateStartButton() {
+    document.getElementById('startBtn').disabled = players.length === 0;
+  }
+
+  // =====================================================================
+  // GAME
+  // =====================================================================
+  function startGame() {
+    if (!players.length) return;
+    gameStarted = true;
+    const now = Date.now();
+    players.forEach(p => { p.nextShotTime = now + p.gTimeDuration; });
+    nextGTimeTimestamp = Math.min(...players.map(p => p.nextShotTime));
+    showScreen('gameScreen');
+    startGameTimer();
+    updateGamePlayersList();
+    startSyncInterval();
+    syncToFirebase();
+  }
+
+  function startGameTimer() {
+    gameInterval = setInterval(() => {
+      const now = Date.now();
+      const left = nextGTimeTimestamp - now;
+      if (left <= 0) {
+        const due = players.filter(p => p.nextShotTime <= now);
+        if (due.length > 0) { clearInterval(gameInterval); showAnnouncement(due); }
+      } else {
+        updateTimerDisplay(left);
+      }
+      updateGamePlayersList();
+    }, 1000);
+  }
+
+  function updateTimerDisplay(left) {
+    const m = Math.floor(left / 60000);
+    const s = Math.floor((left % 60000) / 1000);
+    document.getElementById('timerDisplay').textContent =
+      `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function updateGamePlayersList() {
+    const now = Date.now();
+    document.getElementById('gamePlayersList').innerHTML = players.map((p, i) => {
+      let timerText, actionBtn;
+      if (p.isGodOut) {
+        const e = now - p.godOutStartTime;
+        timerText = `${String(Math.floor(e/60000)).padStart(2,'0')}:${String(Math.floor((e%60000)/1000)).padStart(2,'0')}`;
+        actionBtn = `<button onclick="stopGodOutFromGame(${i})" class="stop-god-out-btn" style="font-size:0.72rem;padding:4px 6px;">Stop</button>`;
+      } else {
+        const left = Math.max(0, p.nextShotTime - now);
+        timerText = left > 0
+          ? `${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor((left%60000)/1000)).padStart(2,'0')}`
+          : 'READY! 🍻';
+        actionBtn = `<button onclick="startGodOut(${i})" class="god-out-btn" style="font-size:0.72rem;padding:4px 6px;">G'd Out</button>`;
+      }
+      return `<div class="player-stats-row" style="display:flex;justify-content:space-between;align-items:center;gap:3px;">
+        <span class="player-stats-col" style="flex:1.2;">${p.name}</span>
+        <span class="player-stats-col" style="flex:0.9;font-size:0.78rem;">${p.joinTimeFormatted}</span>
+        <span class="player-stats-col timer-display" style="flex:0.9;color:${p.isGodOut?'#FF1493':'#FFD700'};font-size:0.82rem;">${timerText}</span>
+        <span class="player-stats-col" style="flex:0.5;color:#FFD700;font-weight:bold;">${p.shotCount}</span>
+        <span class="player-stats-col" style="flex:1.2;padding:0;display:flex;gap:3px;justify-content:flex-end;">
+          ${actionBtn}
+          <button onclick="viewScoreSheet(${i})" style="background:linear-gradient(45deg,#1E90FF,#00BFFF);font-size:0.72rem;padding:4px 6px;margin:0;box-shadow:none;">📊</button>
+        </span>
+      </div>`;
+    }).join('');
+  }
+
+  function showAnnouncement(due) {
+    const names = due.map(p => p.name).join(', ');
+    document.getElementById('playersToShoot').textContent = names;
+    playAlarmSound();
+    setTimeout(() => speakText(`G Time! ${names}, time for your shot!`), 500);
+    showScreen('announcementScreen');
+    syncToFirebase();
+  }
+
+  function continueGame() {
+    const now = Date.now();
+    players.forEach(p => {
+      if (p.nextShotTime <= now) { p.nextShotTime = now + 3600000; p.shotCount++; }
+    });
+    nextGTimeTimestamp = Math.min(...players.map(p => p.nextShotTime));
+    showScreen('gameScreen');
+    startGameTimer();
+    syncToFirebase();
+  }
+
+  function showAddPlayer() {
+    showScreen('addPlayerScreen');
+    document.getElementById('newPlayerNameInput').focus();
+  }
+
+  function addPlayerToGame() {
+    const inp = document.getElementById('newPlayerNameInput');
+    const name = inp.value.trim();
+    if (name && !players.find(p => p.name === name)) {
+      const now = Date.now();
+      players.push({
+        name, joinTime: now,
+        joinTimeFormatted: new Date().toLocaleTimeString(),
+        nextShotTime: now + 3600000, shotCount: 1,
+        isGodOut: false, godOutStartTime: 0, godOutDuration: 0,
+        gTimeDuration: 3600000
+      });
+      inp.value = '';
+      const earliest = Math.min(...players.map(p => p.nextShotTime));
+      if (earliest !== nextGTimeTimestamp) {
+        nextGTimeTimestamp = earliest;
+        if (gameInterval) clearInterval(gameInterval);
+        startGameTimer();
+      }
+      speakText(`${name} has joined the game!`);
+      syncToFirebase();
+      backToGame();
+    } else if (!name) {
+      alert('Please enter a name!');
+    } else {
+      alert('Player already exists!');
+    }
+  }
+
+  function backToGame() { showScreen('gameScreen'); }
+
+  function announceNext3() {
+    const now = Date.now();
+    const sorted = [...players].sort((a, b) => a.nextShotTime - b.nextShotTime).slice(0, 3);
+    if (!sorted.length) return;
+    let txt = 'Next players for G time: ';
+    sorted.forEach((p, i) => {
+      const left = Math.max(0, p.nextShotTime - now);
+      const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+      const t = left <= 0 ? 'ready now' : m === 0 ? `${s} seconds` : `${m} minutes and ${s} seconds`;
+      txt += `${p.name} in ${t}${i < sorted.length - 1 ? ', ' : ''}`;
+    });
+    speakText(txt);
+  }
+
+  function syncAllPlayers() {
+    const now = Date.now();
+    nextGTimeTimestamp = now + 3600000;
+    players.forEach(p => { p.nextShotTime = nextGTimeTimestamp; });
+    speakText("Everyone's G time is synced. One hour from now.");
+    if (gameInterval) clearInterval(gameInterval);
+    startGameTimer();
+    syncToFirebase();
+  }
+
+  function resetGame() {
+    if (confirm('Reset the game? This will remove all players and start over.')) {
+      if (gameInterval) { clearInterval(gameInterval); gameInterval = null; }
+      if (syncInterval) { clearInterval(syncInterval); syncInterval = null; }
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      players = []; gameStarted = false; nextGTimeTimestamp = 0; currentGodOutPlayerIndex = -1;
+      document.getElementById('playerNameInput').value = '';
+      document.getElementById('newPlayerNameInput').value = '';
+      document.getElementById('timerDisplay').textContent = '60:00';
+      document.getElementById('playersList').innerHTML = '';
+      document.getElementById('gamePlayersList').innerHTML = '';
+      showScreen('setupScreen');
+      updatePlayersList();
+      updateStartButton();
+    }
+  }
+
+  function startGodOut(i) {
+    const p = players[i];
+    if (p.isGodOut) return;
+    p.isGodOut = true;
+    p.godOutStartTime = Date.now();
+    speakText(`${p.name} is now G'd out.`);
+    syncToFirebase();
+    updateGamePlayersList();
+  }
+
+  function stopGodOutFromGame(i) {
+    const p = players[i];
+    if (!p.isGodOut) return;
+    p.godOutDuration = Date.now() - p.godOutStartTime;
+    p.isGodOut = false;
+    syncToFirebase();
+    showScoreSheet(i);
+  }
+
+  function viewScoreSheet(i) { showScoreSheet(i); }
+
+  function showScoreSheet(i) {
+    currentScoreSheetPlayerIndex = i;
+    const p = players[i];
+    const now = Date.now();
+    const played = now - p.joinTime;
+    const fmtDur = ms => {
+      const h = Math.floor(ms / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      const s = Math.floor((ms % 60000) / 1000);
+      return `${h}h ${m}m ${s}s`;
+    };
+    const godOutRow = p.godOutDuration > 0
+      ? `<div class="score-row"><span class="score-label">🏁 G'd Out Time:</span><span class="score-value">${fmtDur(p.godOutDuration)}</span></div>`
+      : '';
+    document.getElementById('scoreSheetContent').innerHTML = `
+      <div class="score-row"><span class="score-label">👤 Player:</span><span class="score-value">${p.name}</span></div>
+      <div class="score-row"><span class="score-label">🍻 Total Shots:</span><span class="score-value">${p.shotCount}</span></div>
+      <div class="score-row"><span class="score-label">⏰ Time Joined:</span><span class="score-value">${p.joinTimeFormatted}</span></div>
+      <div class="score-row"><span class="score-label">⌛ Time Played:</span><span class="score-value">${fmtDur(played)}</span></div>
+      ${godOutRow}`;
+    document.getElementById('copiedNotification').innerHTML = '';
+    showScreen('scoreSheetScreen');
+  }
+
+  function shareScoreSheet() {
+    const i = currentScoreSheetPlayerIndex;
+    if (i < 0 || i >= players.length) return;
+    const p = players[i];
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080; canvas.height = 1920;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0,0,1080,1920);
+    grad.addColorStop(0,'#667eea'); grad.addColorStop(0.5,'#764ba2'); grad.addColorStop(1,'#f093fb');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,1080,1920);
+    ctx.fillStyle='rgba(255,255,255,0.1)';
+    ctx.beginPath(); ctx.arc(200,300,150,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(900,1600,200,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#FFD700'; ctx.font='bold 120px Arial'; ctx.textAlign='center'; ctx.fillText('🍻',540,200);
+    ctx.fillStyle='white'; ctx.font='bold 80px Arial'; ctx.fillText('G TIME',540,320);
+    ctx.fillStyle='#FFD700'; ctx.font='bold 60px Arial'; ctx.fillText('SCORE SHEET',540,420);
+    ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.strokeStyle='rgba(255,215,0,0.5)'; ctx.lineWidth=3;
+    ctx.fillRect(80,500,920,1100); ctx.strokeRect(80,500,920,1100);
+    let y=650; const lh=160;
+    const row=(label,val,col)=>{
+      ctx.fillStyle='#A8E6CF'; ctx.font='bold 40px Arial'; ctx.textAlign='left'; ctx.fillText(label,150,y);
+      ctx.fillStyle=col||'white'; ctx.font='bold 52px Arial'; ctx.fillText(val,150,y+80); y+=lh;
+    };
+    const fmtDur = ms => { const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000); return `${h}h ${m}m ${s}s`; };
+    row('👤 Player:', p.name);
+    row('🍻 Shots:', p.shotCount.toString(), '#FFD700');
+    row('⌛ Time Played:', fmtDur(Date.now()-p.joinTime));
+    if (p.godOutDuration > 0) row("⏱️ G'd Out:", fmtDur(p.godOutDuration), '#FF1493');
+    ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.font='italic 36px Arial'; ctx.textAlign='center';
+    ctx.fillText('Generated from G Time Party Timer',540,1750);
+    ctx.fillText('🎉 Share your score! 🎉',540,1850);
+    canvas.toBlob(async blob => {
+      const notif = document.getElementById('copiedNotification');
+      if (navigator.share && navigator.canShare) {
+        try {
+          const file = new File([blob],`g-time-${p.name}-scoresheet.png`,{type:'image/png'});
+          if (navigator.canShare({files:[file]})) {
+            await navigator.share({title:'G Time Score Sheet',text:`${p.name}'s G Time score sheet 🍻`,files:[file]});
+            notif.innerHTML='<div class="copied-notification">✅ Shared!</div>'; return;
+          }
+        } catch(e) { if (e.name==='AbortError') return; }
+      }
+      const url = URL.createObjectURL(blob);
+      if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) {
+        window.open(url,'_blank');
+        notif.innerHTML='<div class="copied-notification">📸 Long-press the image to save to Photos!</div>';
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+      } else {
+        const a=document.createElement('a'); a.href=url; a.download=`g-time-${p.name}-scoresheet.png`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        notif.innerHTML='<div class="copied-notification">✅ Downloaded!</div>';
+      }
+    },'image/png');
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  document.getElementById('playerNameInput').addEventListener('keypress',e=>{ if(e.key==='Enter') addPlayer(); });
+  document.getElementById('newPlayerNameInput').addEventListener('keypress',e=>{ if(e.key==='Enter') addPlayerToGame(); });
+  document.addEventListener('click', initAudio, {once:true});
+
+  // =====================================================================
+  // TOUR
+  // =====================================================================
+  const tourSteps = [
+    { icon:'🍻', title:'Welcome to G Time!', description:'G Time is a <strong>party shot timer</strong> that keeps track of when each player is due for their next drink. Everyone gets alerted right on time!' },
+    { icon:'👥', title:'Step 1: Add Your Players', description:'Type each player\'s name into the input box and hit <strong>Add Player</strong> (or press Enter).' },
+    { icon:'⏱️', title:'Step 2: Set Each Player\'s G Time', description:'Next to each player\'s name, choose how often they drink — from <strong>15 minutes</strong> up to <strong>2 hours</strong>. Everyone can have a different interval!' },
+    { icon:'🚀', title:'Step 3: Start the Game', description:'Hit <strong>Start G Time!</strong> The app counts down for each player and alerts when it\'s someone\'s G Time.' },
+    { icon:'🔔', title:'G Time Alerts', description:'When a timer hits zero, the app <strong>plays a sound and announces the name</strong> out loud. Hit Continue to reset their timer.' },
+    { icon:'📱', title:'QR Live Viewer', description:'Tap <strong>📱 QR View</strong> to show a QR code. Anyone who scans it sees all players and timers <strong>live on their own phone</strong> — read-only, no editing.' },
+    { icon:'😵', title:'G\'d Out Feature', description:'If a player has had too much, tap <strong>G\'d Out</strong> next to their name to start a stopwatch. Hit Stop when they\'re back in.' },
+    { icon:'📊', title:'Score Sheet', description:'Tap the <strong>📊</strong> button next to any player to see their score sheet — shots taken, time played, and G\'d Out time.' },
+    { icon:'🎉', title:'You\'re Ready!', description:'Add your players, set their times, and let G Time handle the rest. <strong>Drink responsibly and have fun!</strong> 🍻' }
+  ];
+
+  let tourStep = 0;
+
+  function startTour() { tourStep = 0; renderTour(); document.getElementById('tourOverlay').classList.add('active'); }
+  function closeTour() { document.getElementById('tourOverlay').classList.remove('active'); }
+  function tourNext() { if (tourStep < tourSteps.length-1) { tourStep++; renderTour(); } else closeTour(); }
+  function tourPrev() { if (tourStep > 0) { tourStep--; renderTour(); } }
+
+  function renderTour() {
+    const s = tourSteps[tourStep], total = tourSteps.length;
+    document.getElementById('tourIcon').textContent = s.icon;
+    document.getElementById('tourTitle').textContent = s.title;
+    document.getElementById('tourDescription').innerHTML = s.description.replace(/\n/g,'<br><br>');
+    document.getElementById('tourStepCount').textContent = `${tourStep+1} of ${total}`;
+    document.getElementById('tourNextBtn').textContent = tourStep === total-1 ? "🎉 Let's Go!" : 'Next →';
+    document.getElementById('tourPrevBtn').style.display = tourStep === 0 ? 'none' : 'block';
+    document.getElementById('tourDots').innerHTML = tourSteps.map((_,i)=>`<div class="tour-dot ${i===tourStep?'active':''}"></div>`).join('');
+  }
+
+  document.getElementById('tourOverlay').addEventListener('click',e=>{ if(e.target===document.getElementById('tourOverlay')) closeTour(); });
+</script>
+
+</body>
+</html>

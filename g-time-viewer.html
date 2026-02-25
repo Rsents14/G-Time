@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G Time — Live Viewer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: white;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(31,38,135,0.37);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .viewer-badge {
+      display: inline-block;
+      background: rgba(255,215,0,0.2);
+      border: 1px solid rgba(255,215,0,0.5);
+      color: #FFD700;
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.4rem;
+      margin-bottom: 6px;
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 20px;
+    }
+
+    .status-bar {
+      text-align: center;
+      font-size: 0.78rem;
+      padding: 6px 14px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      font-weight: bold;
+      display: inline-block;
+      width: 100%;
+    }
+
+    .status-bar.connecting { background: rgba(255,215,0,0.15); color: #FFD700; }
+    .status-bar.live { background: rgba(50,205,50,0.15); color: #90EE90; }
+    .status-bar.error { background: rgba(255,100,100,0.15); color: #FFB0B0; }
+    .status-bar.waiting { background: rgba(180,180,255,0.15); color: #C0C0FF; }
+
+    .countdown-box {
+      text-align: center;
+      background: rgba(0,0,0,0.25);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .countdown-label { font-size: 0.9rem; color: rgba(255,255,255,0.65); margin-bottom: 6px; }
+
+    .countdown-time {
+      font-size: 2.8rem;
+      font-weight: bold;
+      color: #FFD700;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .players-section {
+      background: rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .players-header {
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .col-headers {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 8px 8px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: rgba(255,255,255,0.45);
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      margin-bottom: 8px;
+    }
+
+    .player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 8px;
+      margin: 4px 0;
+      background: rgba(255,255,255,0.07);
+      border-radius: 10px;
+      font-size: 0.88rem;
+      transition: background 0.3s;
+    }
+
+    .player-row.god-out {
+      background: rgba(255,20,147,0.15);
+      border: 1px solid rgba(255,20,147,0.3);
+    }
+
+    .player-row.ready {
+      background: rgba(255,215,0,0.12);
+      border: 1px solid rgba(255,215,0,0.3);
+      animation: glow 1.5s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 0 rgba(255,215,0,0); }
+      50% { box-shadow: 0 0 12px rgba(255,215,0,0.3); }
+    }
+
+    .p-name { flex: 1.3; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-shots { flex: 0.5; text-align: center; color: #FFD700; font-weight: bold; }
+    .p-timer { flex: 1; text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+
+    .p-timer.normal { color: #FFD700; }
+    .p-timer.god-out-time { color: #FF1493; }
+    .p-timer.ready-text { color: #7FFFD4; }
+
+    .p-status { flex: 0.7; text-align: center; font-size: 0.7rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.68rem;
+      font-weight: bold;
+    }
+
+    .badge-godout { background: rgba(255,20,147,0.3); color: #FF69B4; }
+    .badge-ready { background: rgba(255,215,0,0.3); color: #FFD700; }
+    .badge-ok { background: rgba(100,200,100,0.2); color: #90EE90; }
+
+    .no-game {
+      text-align: center;
+      padding: 40px 20px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .no-game .big-emoji { font-size: 3rem; margin-bottom: 12px; }
+
+    .last-updated {
+      text-align: center;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.3);
+      margin-top: 14px;
+    }
+
+    .viewer-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.35);
+      margin-top: 10px;
+      padding: 8px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div style="text-align:center;">
+    <div class="viewer-badge">👁️ VIEWER MODE — READ ONLY</div>
+  </div>
+  <h1>🍻 G TIME 🍻</h1>
+  <div class="subtitle">Live game in progress</div>
+
+  <div class="status-bar connecting" id="statusBar">⏳ Connecting...</div>
+
+  <div class="countdown-box">
+    <div class="countdown-label">Next G Time in:</div>
+    <div class="countdown-time" id="countdownDisplay">--:--</div>
+  </div>
+
+  <div class="players-section">
+    <div class="players-header">Players 🎮</div>
+    <div class="col-headers">
+      <span style="flex:1.3;">Name</span>
+      <span style="flex:0.5;text-align:center;">Shots</span>
+      <span style="flex:0.7;text-align:center;">Status</span>
+      <span style="flex:1;text-align:right;">Timer</span>
+    </div>
+    <div id="playersList">
+      <div class="no-game">
+        <div class="big-emoji">🍺</div>
+        <div>Waiting for game data...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="last-updated" id="lastUpdated"></div>
+  <div class="viewer-note">📱 You're viewing this game live. Only the host can control the game.</div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCCmaYsKAFn_tQF4laQkm0F-3dBkPJxmzc",
+    authDomain: "g-time-957c2.firebaseapp.com",
+    databaseURL: "https://g-time-957c2-default-rtdb.firebaseio.com",
+    projectId: "g-time-957c2",
+    storageBucket: "g-time-957c2.firebasestorage.app",
+    messagingSenderId: "867316319567",
+    appId: "1:867316319567:web:05e7e157367cdcf1eeb13a"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // Get session ID from URL
+  const params = new URLSearchParams(window.location.search);
+  const sessionId = params.get('session');
+
+  const statusBar = document.getElementById('statusBar');
+  const countdownDisplay = document.getElementById('countdownDisplay');
+  const playersList = document.getElementById('playersList');
+  const lastUpdated = document.getElementById('lastUpdated');
+
+  if (!sessionId) {
+    statusBar.textContent = '❌ No session found. Ask the host for a new QR code.';
+    statusBar.className = 'status-bar error';
+  } else {
+    // Listen for live updates
+    const gameRef = ref(db, 'sessions/' + sessionId);
+    let gameState = null;
+    let localInterval = null;
+
+    onValue(gameRef, (snapshot) => {
+      const data = snapshot.val();
+      if (!data) {
+        statusBar.textContent = '⏳ Waiting for host to start the game...';
+        statusBar.className = 'status-bar waiting';
+        return;
+      }
+
+      gameState = data;
+      statusBar.textContent = '🟢 Live — updating in real time';
+      statusBar.className = 'status-bar live';
+
+      const ago = Math.round((Date.now() - data.lastUpdated) / 1000);
+      lastUpdated.textContent = `Last synced ${ago}s ago`;
+
+      renderState(data);
+
+      // Clear old local tick and start fresh
+      if (localInterval) clearInterval(localInterval);
+      localInterval = setInterval(() => {
+        if (gameState) renderState(gameState);
+        const secs = Math.round((Date.now() - (gameState?.lastUpdated || Date.now())) / 1000);
+        lastUpdated.textContent = `Last synced ${secs}s ago`;
+      }, 1000);
+
+    }, (error) => {
+      statusBar.textContent = '🔴 Connection error. Check your internet.';
+      statusBar.className = 'status-bar error';
+      console.error(error);
+    });
+  }
+
+  function pad(n) { return String(Math.floor(n)).padStart(2,'0'); }
+
+  function fmtMs(ms) {
+    if (ms <= 0) return '00:00';
+    const m = Math.floor(ms / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    return `${pad(m)}:${pad(s)}`;
+  }
+
+  function renderState(data) {
+    const now = Date.now();
+    const { players, nextGTimeTimestamp, gameStarted } = data;
+
+    if (!gameStarted || !players || players.length === 0) {
+      countdownDisplay.textContent = '--:--';
+      playersList.innerHTML = '<div class="no-game"><div class="big-emoji">🍺</div><div>Game hasn\'t started yet...</div></div>';
+      return;
+    }
+
+    // Countdown
+    const left = Math.max(0, nextGTimeTimestamp - now);
+    countdownDisplay.textContent = fmtMs(left);
+
+    // Players
+    playersList.innerHTML = players.map(p => {
+      let timerStr, timerClass, statusBadge, rowClass = '';
+
+      if (p.isGodOut) {
+        const elapsed = now - p.godOutStartTime;
+        timerStr = fmtMs(elapsed);
+        timerClass = 'god-out-time';
+        statusBadge = '<span class="badge badge-godout">G\'d Out 😵</span>';
+        rowClass = 'god-out';
+      } else {
+        const timeLeft = Math.max(0, p.nextShotTime - now);
+        if (timeLeft === 0) {
+          timerStr = 'DRINK! 🍻';
+          timerClass = 'ready-text';
+          statusBadge = '<span class="badge badge-ready">READY 🍻</span>';
+          rowClass = 'ready';
+        } else {
+          timerStr = fmtMs(timeLeft);
+          timerClass = 'normal';
+          statusBadge = '<span class="badge badge-ok">In game ✓</span>';
+        }
+      }
+
+      return `<div class="player-row ${rowClass}">
+        <span class="p-name">${p.name}</span>
+        <span class="p-shots">${p.shotCount}</span>
+        <span class="p-status">${statusBadge}</span>
+        <span class="p-timer ${timerClass}">${timerStr}</span>
+      </div>`;
+    }).join('');
+  }
+</script>
+</body>
+</html>
